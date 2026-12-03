@@ -14,7 +14,9 @@ jobs:
           python-version: "3.12"
       - name: Unit tests
         run: python -m unittest discover tests -v
-      - name: Eval (replays recorded model readings, no API key needed)
+      - name: Eval with the built-in PDF reader (replays recorded readings, no API key needed)
         run: python eval.py
+      - name: Eval again with pdftotext, as the real run uses
+        run: sudo apt-get install -y poppler-utils && python eval.py
       - name: Recon questions over MCP
         run: python examples/recon_questions.py

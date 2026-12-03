@@ -16,6 +16,8 @@ _STREAM = re.compile(rb"<<((?:(?!<<).)*?)>>\s*stream\r?\n", re.S)
 _LEN = re.compile(rb"/Length\s+(\d+)(?!\s+\d+\s+R)")
 _TJ = re.compile(rb"\((?:\\.|[^\\)])*\)\s*Tj|\[(?:.*?)\]\s*TJ|\bT\*|\bET\b", re.S)
 _STR = re.compile(rb"\((?:\\.|[^\\)])*\)")
+_BT = re.compile(rb"\bBT\b(.*?)\bET\b", re.S)
+_POS = re.compile(rb"[-\d.]+\s+([-\d.]+)\s+T[dm]\b")
 
 
 def _unescape(raw: bytes) -> str:
@@ -50,19 +52,30 @@ def _builtin(data: bytes) -> str:
                 continue
         elif b"/Filter" in head:
             continue
-        line = []
-        for m in _TJ.finditer(body):
-            tok = m.group(0)
-            if tok.endswith(b"ET") or tok == b"T*":
-                if line:
-                    lines.append("".join(line))
+        # One text object per BT...ET. Objects at the same height go on one line, the way
+        # they appear on the page, so a "Total" label and its amount stay together.
+        for obj in _BT.finditer(body):
+            block = obj.group(1)
+            pos = _POS.search(block)
+            y = round(float(pos.group(1))) if pos else None
+            parts, line = [], []
+            for m in _TJ.finditer(block):
+                tok = m.group(0)
+                if tok == b"T*":
+                    parts.append("".join(line))
                     line = []
+                    continue
+                for s in _STR.findall(tok):
+                    line.append(_unescape(s[1:-1]))
+            parts.append("".join(line))
+            parts = [p for p in parts if p]
+            if not parts:
                 continue
-            for s in _STR.findall(tok):
-                line.append(_unescape(s[1:-1]))
-        if line:
-            lines.append("".join(line))
-    return "\n".join(lines)
+            if y is not None and lines and lines[-1][0] == y:
+                lines[-1] = (y, lines[-1][1] + "   " + parts[0])
+                parts = parts[1:]
+            lines += [(y, p) for p in parts]
+    return "\n".join(text for _, text in lines)
 
 
 def extract_text(path: str | Path) -> str:
