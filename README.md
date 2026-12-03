@@ -98,10 +98,31 @@ The last two are known gaps. A swapped date is still a real date, so it would ne
 
 The tenth is a payroll run, which has no bill. The archivist says so and doesn't guess.
 
+## Asking the reconciliation agent
+
+The conversation runs both ways. Recon has its own MCP server (`recon_mcp.py` in recon-agent) with two tools, and the archivist asks it two things:
+
+- **Has this bill been paid?** `python3 archivist.py payments` asks `find_payment` for every filed bill and marks it in the index: paid, paid twice, refunded, unpaid, or too new to check. Each status cites the bank line, and recon's decision on it.
+- **What did the person already tell recon?** `python3 archivist.py learn-from-recon` reads recon's decision register. A vendor the person named there becomes a vendor rule here, and anything parked for want of it gets filed. It never overwrites a rule; if the two disagree, it says so.
+
+On the mock data ([full run](examples/ask_recon.md)):
+
+- 31 bills matched to the bank lines that paid them, and the Relaywire credit note matched to the refund.
+- **Relaywire INV-2207 paid twice**, on 12 and 15 October. Both bank lines quote the invoice number.
+- **Three unpaid invoices**, including the scanned Fairway invoice for £800, now 64 days old.
+- **One card receipt with no bank line**: the Lunchbox photo from 12 November. Either the charge is missing from the feed or the receipt is someone's personal spend.
+- **The Namefold invoices**, parked until the archivist learned the vendor from the answer given to recon ("It is Namefold, the domain registrar"), then filed.
+
+```bash
+export RECON_MCP="python3 ../recon-agent/recon_mcp.py"
+python3 archivist.py payments
+python3 archivist.py learn-from-recon
+```
+
 ## Run it
 
 ```bash
-python3 -m unittest discover tests      # 39 tests, no network
+python3 -m unittest discover tests      # 41 tests, no network
 python3 eval.py                         # the eval, from recorded readings
 python3 archivist.py run --provider replay
 python3 archivist.py status

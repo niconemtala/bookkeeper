@@ -386,6 +386,50 @@ class OneDriveTest(unittest.TestCase):
             OneDrive("drive1", http=FakeGraph(corrupt=True)).put("F/", "a.pdf", b"%PDF")
 
 
+class AskRecon(unittest.TestCase):
+    """The archivist asking the reconciliation agent, against a fake recon server."""
+
+    def setUp(self):
+        from archivist.mcp_client import McpClient
+        self.tmp = tempfile.TemporaryDirectory()
+        d = Path(self.tmp.name)
+        shutil.copy(HERE / "rules.csv", d / "rules.csv")
+        (d / "vendors.csv").write_text("party,category,source\nHarbour Offices,Rent,setup\n")
+        self.rules, self.index = Rules(d), Index(d / "i.sqlite")
+        self.recon = McpClient([sys.executable, str(HERE / "tests" / "fake_recon.py")])
+        base = {"status": "filed", "currency": "GBP", "summary": "", "location": "x"}
+        for i, (t, party, day, amt, ref) in enumerate([
+                ("invoice", "Relaywire", "2026-10-01", 480.0, "INV-2207"),
+                ("credit_note", "Relaywire", "2026-11-09", 480.0, "CN-0118"),
+                ("invoice", "Namefold", "2026-10-14", 126.0, "NF-0412"),
+                ("invoice", "Fairway Accountants", "2026-09-30", 800.0, "FW-2026-097"),
+                ("receipt", "Ridewell", "2026-11-25", 17.4, "RW-1")], 1):
+            self.index.add({**base, "doc_id": f"D{i:04d}", "sha256": str(i), "doc_type": t, "party": party,
+                            "document_date": day, "total_amount": amt, "reference": ref})
+
+    def tearDown(self):
+        self.recon.close()
+        self.tmp.cleanup()
+
+    def test_payments(self):
+        from archivist.recon_link import check_payments
+        got = {c.doc_id: (c.status, c.paid_by) for c in check_payments(self.index, self.recon, TODAY)}
+        self.assertEqual(got["D0001"], ("paid twice", "B026, B027"))
+        self.assertEqual(got["D0002"], ("refunded", "C007"))   # money in, for a credit note
+        self.assertEqual(got["D0003"], ("paid", "B030"))
+        self.assertEqual(got["D0004"][0], "unpaid")
+        self.assertEqual(got["D0005"][0], "too new to check")  # dated after the bank feed ends
+        self.assertEqual(self.index.get("D0001")["payment"], "paid twice")
+
+    def test_learns_vendors_but_never_overwrites(self):
+        from archivist.recon_link import learn_vendors
+        msgs = learn_vendors(self.rules, self.recon)
+        self.assertEqual(self.rules.category("Namefold"), "Software & apps")
+        self.assertEqual(self.rules.category("Harbour Offices"), "Rent")  # kept, and flagged
+        self.assertTrue(any("kept Harbour Offices" in m for m in msgs))
+        self.assertIn("recon DR-1.2", (Path(self.tmp.name) / "vendors.csv").read_text())
+
+
 class Mcp(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

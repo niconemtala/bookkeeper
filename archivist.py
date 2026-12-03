@@ -6,6 +6,8 @@
     python3 archivist.py find --amount 126 --around 2026-10-16
     python3 archivist.py correct D0031 --category "Print & stationery"
     python3 archivist.py serve-mcp                MCP server for other agents (stdio)
+    python3 archivist.py payments                 ask the reconciliation agent what has been paid
+    python3 archivist.py learn-from-recon         vendors you named to recon, learned here too
     python3 archivist.py sync-index pull|push     keep the index next to the files (for GitHub Actions)
 
 Settings live in archivist.json. ARCHIVIST_PROVIDER overrides the provider.
@@ -23,7 +25,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from archivist.index import Index  # noqa: E402
+from archivist.mcp_client import McpClient  # noqa: E402
 from archivist.mcp_server import serve  # noqa: E402
+from archivist.recon_link import check_payments, learn_vendors, payments_report  # noqa: E402
 from archivist.pipeline import Archivist, summary_line, write_report  # noqa: E402
 from archivist.providers import make_provider  # noqa: E402
 from archivist.rules import Rules  # noqa: E402
@@ -66,6 +70,8 @@ def main(argv=None):
     c.add_argument("--category", help="bills category for this document's party")
     c.add_argument("--folder", help="folder template for this party and document type")
     sub.add_parser("serve-mcp")
+    sub.add_parser("payments", help="ask the reconciliation agent which bills have been paid")
+    sub.add_parser("learn-from-recon", help="add vendors the person named to the reconciliation agent")
     sy = sub.add_parser("sync-index", help="pull the index from storage before a run, push it back after")
     sy.add_argument("direction", choices=["pull", "push"])
     a = ap.parse_args(argv)
@@ -85,6 +91,30 @@ def main(argv=None):
         else:
             storage.put_state(remote, local.read_bytes())
             print(f"pushed {remote}")
+        return
+    if a.cmd in ("payments", "learn-from-recon"):
+        command = os.environ.get("RECON_MCP") or cfg.get("recon_mcp")
+        if not command:
+            sys.exit("Set RECON_MCP to the command that starts recon's MCP server, "
+                     "e.g. RECON_MCP=\"python3 ../recon-agent/recon_mcp.py\"")
+        with McpClient(command) as recon:
+            if a.cmd == "payments":
+                checks = check_payments(Index(HERE / cfg["index"]), recon)
+                text = payments_report(checks)
+                path = HERE / "reports" / f"payments-{datetime.now():%Y%m%d-%H%M%S}.md"
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
+                print(text.split("\n")[2])
+                for c in checks:
+                    if c.status in ("unpaid", "paid twice", "no bank line"):
+                        print(f"  needs you: {c.label}: {c.status}. {c.note}")
+                print(f"Report: {path.relative_to(HERE)}")
+            else:
+                arch, source = build(cfg, "replay")
+                for msg in learn_vendors(arch.rules, recon) or ["nothing new to learn"]:
+                    print(msg)
+                for o in arch.refile_parked(source):
+                    print(f"filed {o.doc_id} -> {o.location}")
         return
     if a.cmd == "serve-mcp":
         serve(Index(HERE / cfg["index"]))

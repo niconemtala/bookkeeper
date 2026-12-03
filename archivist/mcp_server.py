@@ -50,7 +50,7 @@ TOOLS = [
 ]
 
 PUBLIC = ["doc_id", "doc_type", "party", "document_date", "currency", "total_amount", "reference", "summary",
-          "location", "status"]
+          "location", "status", "payment", "paid_by", "payment_note"]
 
 
 def _public(row: dict) -> dict:

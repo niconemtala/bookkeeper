@@ -71,8 +71,9 @@ class Rules:
                                    "source": f"correction {date.today()}"})
         self.rules = self._read("rules.csv")
 
-    def add_vendor(self, party: str, category: str) -> None:
-        self._append("vendors.csv", {"party": party, "category": category, "source": f"correction {date.today()}"})
+    def add_vendor(self, party: str, category: str, source: str | None = None) -> None:
+        self._append("vendors.csv", {"party": party, "category": category,
+                                     "source": source or f"correction {date.today()}"})
         self.vendors = self._read("vendors.csv")
 
     def _append(self, name, row):

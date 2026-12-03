@@ -11,7 +11,7 @@ from pathlib import Path
 
 COLUMNS = ["doc_id", "sha256", "source_name", "status", "doc_type", "party", "document_date", "currency",
            "total_amount", "reference", "summary", "signed", "location", "model", "tier", "cost_usd",
-           "reasons", "duplicate_of", "seen_at"]
+           "reasons", "duplicate_of", "seen_at", "payment", "paid_by", "payment_note"]
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -32,6 +32,10 @@ class Index:
         self.db = sqlite3.connect(self.path)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
+        have = {r[1] for r in self.db.execute("PRAGMA table_info(documents)")}
+        for col in ("payment", "paid_by", "payment_note"):  # added when the archivist learned to ask recon
+            if col not in have:
+                self.db.execute(f"ALTER TABLE documents ADD COLUMN {col} TEXT")
 
     def next_id(self) -> str:
         n = self.db.execute("SELECT COUNT(*) FROM documents").fetchone()[0]
