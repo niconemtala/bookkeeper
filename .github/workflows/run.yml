@@ -1,0 +1,53 @@
+name: file new PDFs
+
+# Started by the Apps Script when new PDFs land in Drive, once a day as a backstop,
+# or by hand from the Actions tab.
+on:
+  repository_dispatch:
+    types: [new-pdfs]
+  schedule:
+    - cron: "15 7 * * *"
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: "anthropic or openrouter"
+        default: anthropic
+
+concurrency:
+  group: archivist-run   # one run at a time, so two runs never file the same PDF
+  cancel-in-progress: false
+
+jobs:
+  file:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ARCHIVIST_PROVIDER: ${{ inputs.provider || 'anthropic' }}
+      ARCHIVIST_CONFIG: archivist.production.json
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+      DRIVE_INBOX_FOLDER_ID: ${{ secrets.DRIVE_INBOX_FOLDER_ID }}
+      MS_TENANT_ID: ${{ secrets.MS_TENANT_ID }}
+      MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
+      MS_CLIENT_SECRET: ${{ secrets.MS_CLIENT_SECRET }}
+      MS_DRIVE_ID: ${{ secrets.MS_DRIVE_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install anthropic google-api-python-client google-auth
+      - run: sudo apt-get install -y poppler-utils   # pdftotext, for the grounding checks
+      - name: Pull the index from OneDrive
+        run: python archivist.py --config "$ARCHIVIST_CONFIG" sync-index pull
+      - name: File everything new
+        run: python archivist.py --config "$ARCHIVIST_CONFIG" run | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Push the index back
+        if: always()
+        run: python archivist.py --config "$ARCHIVIST_CONFIG" sync-index push
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: run-report
+          path: reports/

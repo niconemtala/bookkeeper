@@ -1,0 +1,14 @@
+{
+  "org_name": "Fernhill Analytics",
+  "provider": "anthropic",
+  "ladder": {
+    "anthropic": ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"],
+    "claude-code": ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"],
+    "openrouter": ["anthropic/claude-haiku-5.5", "anthropic/claude-sonnet-5.5", "anthropic/claude-opus-5.5"]
+  },
+  "source": {"type": "drive"},
+  "storage": {"type": "onedrive"},
+  "index": "data/index.sqlite",
+  "index_remote": "Archivist/index.sqlite",
+  "rules_folder": "."
+}

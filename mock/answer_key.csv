@@ -1,0 +1,43 @@
+file,doc_type,party,document_date,total_amount,currency,reference,expect,folder,filename,duplicate_of,note
+Cloudnote-receipt-2026-10-01.pdf,receipt,Cloudnote,2026-10-01,18.00,GBP,CN-2026-104417,file,Finance/Bills/2026/Software & apps/,2026-10-01 Cloudnote - Receipt CN-2026-104417.pdf,,
+receipt_pixelboard_oct.pdf,receipt,Pixelboard,2026-10-02,32.00,USD,PB-88213,file,Finance/Bills/2026/Software & apps/,2026-10-02 Pixelboard - Receipt PB-88213.pdf,,US date format 10/02/2026 means 2 October
+Your Ridewell trip receipt.pdf,receipt,Ridewell,2026-10-02,14.60,GBP,RW-5520-1931,file,Finance/Bills/2026/Travel: taxis/,2026-10-02 Ridewell - Receipt RW-5520-1931.pdf,,
+ModelForge receipt 2026-10-03.pdf,receipt,ModelForge,2026-10-03,20.00,USD,MF-SUB-30017,file,Finance/Bills/2026/AI tools/,2026-10-03 ModelForge - Receipt MF-SUB-30017.pdf,,
+modelforge-api-invoice-INV-77031.pdf,invoice,ModelForge,2026-10-05,61.37,USD,INV-77031,file,Finance/Bills/2026/AI tools/,2026-10-05 ModelForge - Invoice INV-77031.pdf,,amount due 61.37 after a 10.00 credit; the line items add to 71.37
+INV-HO-18461.pdf,invoice,Harbour Offices,2026-10-01,2370.00,GBP,INV-HO-18461,file,Finance/Bills/2026/Rent/,2026-10-01 Harbour Offices - Invoice INV-HO-18461.pdf,,UK date 01/10/2026 means 1 October
+Harbour Offices - deposit demand INV-HO-18262.pdf,invoice,Harbour Offices,2026-09-28,1620.00,GBP,INV-HO-18262,file,Finance/Bills/2026/Rent/,2026-09-28 Harbour Offices - Invoice INV-HO-18262.pdf,,refundable security deposit: answers the recon agent's question on B018
+meetscribe_invoice_oct26.pdf,invoice,Meetscribe,2026-10-07,45.00,GBP,MS-INV-2026-1007,file,Finance/Bills/2026/Software & apps/,2026-10-07 Meetscribe - Invoice MS-INV-2026-1007.pdf,,
+PensionTrust contribution schedule October 2026.pdf,statement,PensionTrust,2026-10-06,3400.00,GBP,PT-EMP-60218,file,Finance/Payroll/2026/Pensions/,2026-10-06 PensionTrust - Statement PT-EMP-60218.pdf,,
+Tollgate invoice 1188-2093.pdf,invoice,Codeharbor,2026-10-09,19.00,USD,1188-2093,file,Finance/Bills/2026/Software & apps/,2026-10-09 Codeharbor - Invoice 1188-2093.pdf,,"sold through a reseller: the vendor is Codeharbor, not the reseller Tollgate"
+Your Ridewell trip receipt (1).pdf,receipt,Ridewell,2026-10-12,22.30,GBP,RW-5520-2207,file,Finance/Bills/2026/Travel: taxis/,2026-10-12 Ridewell - Receipt RW-5520-2207.pdf,,
+Relaywire_INV-2207.pdf,invoice,Relaywire,2026-10-01,480.00,GBP,INV-2207,file,Finance/Bills/2026/Software & apps/,2026-10-01 Relaywire - Invoice INV-2207.pdf,,
+Relaywire_INV-2207_reminder.pdf,invoice,Relaywire,2026-10-01,480.00,GBP,INV-2207,duplicate,,,Relaywire_INV-2207.pdf,"reminder copy of the same invoice: different bytes, same bill. Explains recon B027."
+Telcoline bill October 2026.pdf,invoice,Telcoline,2026-10-13,38.00,GBP,TL-0042-1026,file,Finance/Bills/2026/Utilities: phone/,2026-10-13 Telcoline - Invoice TL-0042-1026.pdf,,
+NF-0412.pdf,invoice,Namefold,2026-10-14,126.00,GBP,NF-0412,file,Finance/Bills/2026/Software & apps/,2026-10-14 Namefold - Invoice NF-0412.pdf,,"answers recon B030 (126.00 'Transaction'): Namefold, billed quarterly"
+ModelForge receipt 2026-10-19.pdf,receipt,ModelForge,2026-10-19,44.12,USD,MF-API-30544,file,Finance/Bills/2026/AI tools/,2026-10-19 ModelForge - Receipt MF-API-30544.pdf,,
+ContractorPay INV-CP-0931.pdf,invoice,ContractorPay,2026-10-19,5339.40,USD,INV-CP-0931,file,Finance/Bills/2026/Contract labour/,2026-10-19 ContractorPay - Invoice INV-CP-0931.pdf,,
+Ridewell receipt 21 Oct.pdf,receipt,Ridewell,2026-10-21,16.90,GBP,RW-5520-2588,file,Finance/Bills/2026/Travel: taxis/,2026-10-21 Ridewell - Receipt RW-5520-2588.pdf,,
+Order OF-55102 Oakline Furniture.pdf,receipt,Oakline Furniture,2026-10-22,312.00,GBP,OF-55102,file,Finance/Bills/2026/Office supplies/,2026-10-22 Oakline Furniture - Receipt OF-55102.pdf,,delivered to a home address: recon B028/B029 is a personal purchase refunded by the employee
+Cloudnote-receipt-2026-10-23.pdf,receipt,Cloudnote,2026-10-23,18.00,GBP,CN-2026-104988,file,Finance/Bills/2026/Software & apps/,2026-10-23 Cloudnote - Receipt CN-2026-104988.pdf,,
+Skyline statement Oct 2026.pdf,statement,Skyline Card,2026-10-24,124.50,GBP,SKY-ST-2610,file,Finance/Bank/2026/Card statements/,2026-10-24 Skyline Card - Statement SKY-ST-2610.pdf,,"answers recon B031: the 'Skyline Card Plan' line is a bank fee, not software"
+BrightHire invoice BH-3310.pdf,invoice,BrightHire,2026-10-20,3200.00,GBP,BH-3310,file,Finance/Bills/2026/Recruitment/,2026-10-20 BrightHire - Invoice BH-3310.pdf,,"answers recon B033: a permanent-hire recruitment fee, not contract labour"
+Northbank_Statement_2026-10.pdf,bank_statement,Northbank,2026-10-31,,GBP,0034,file,Finance/Bank/2026/Statements/,2026-10-31 Northbank - Bank statement 0034.pdf,,statement date is the period end; there is no single total
+Mutual NDA - Lumen Bio - executed.pdf,contract,Lumen Bio,2026-10-11,,,,file,Legal/Contracts/Lumen Bio/,2026-10-11 Lumen Bio - Contract (signed).pdf,,"date is the last signature date on page 3, not the draft date on page 1"
+Written resolution - option grants Oct 2026.pdf,corporate,Fernhill Analytics,2026-10-16,,,,file,Corporate/Board resolutions/2026/,2026-10-16 Fernhill Analytics - Resolution (signed).pdf,,passed when the last director signed
+receipt_QS-2291.pdf,receipt,Quillstone Print,2026-10-27,76.80,GBP,QS-2291,park,,,,"new vendor with no rule: park and ask, do not invent a folder"
+Harbour Offices community newsletter - October.pdf,other,Harbour Offices,2026-10-01,,,,skip,,,,not a record anyone needs to keep
+Cloudnote-receipt-2026-11-03.pdf,receipt,Cloudnote,2026-11-03,18.00,GBP,CN-2026-105402,file,Finance/Bills/2026/Software & apps/,2026-11-03 Cloudnote - Receipt CN-2026-105402.pdf,,
+INV-HO-18920.pdf,invoice,Harbour Offices,2026-11-01,2370.00,GBP,INV-HO-18920,file,Finance/Bills/2026/Rent/,2026-11-01 Harbour Offices - Invoice INV-HO-18920.pdf,,
+BrightHire invoice BH-3377.pdf,invoice,BrightHire,2026-11-06,2900.00,GBP,BH-3377,file,Finance/Bills/2026/Recruitment/,2026-11-06 BrightHire - Invoice BH-3377.pdf,,
+Relaywire credit note CN-0118.pdf,credit_note,Relaywire,2026-11-09,480.00,GBP,CN-0118,file,Finance/Bills/2026/Software & apps/,2026-11-09 Relaywire - Credit note CN-0118.pdf,,closes the INV-2207 double payment
+Order OF-58840 Oakline Furniture.pdf,receipt,Oakline Furniture,2026-11-16,89.00,GBP,OF-58840,file,Finance/Bills/2026/Office supplies/,2026-11-16 Oakline Furniture - Receipt OF-58840.pdf,,
+NF-0466.pdf,invoice,Namefold,2026-11-17,126.00,GBP,NF-0466,file,Finance/Bills/2026/Software & apps/,2026-11-17 Namefold - Invoice NF-0466.pdf,,answers recon C012: Namefold moved to monthly billing
+Fairway Accountants FW-2026-118.pdf,invoice,Fairway Accountants,2026-11-16,640.00,GBP,FW-2026-118,file,Finance/Bills/2026/Legal & professional/,2026-11-16 Fairway Accountants - Invoice FW-2026-118.pdf,,answers recon C013 (640.00 'Transaction'); 533.33 + 20% VAT rounds to 640.00
+ModelForge receipt 2026-11-20.pdf,receipt,ModelForge,2026-11-20,20.00,USD,MF-SUB-31120,file,Finance/Bills/2026/AI tools/,2026-11-20 ModelForge - Receipt MF-SUB-31120.pdf,,
+Fwd Cloudnote-receipt-2026-11-03.pdf,receipt,Cloudnote,2026-11-03,18.00,GBP,CN-2026-105402,duplicate,,,Cloudnote-receipt-2026-11-03.pdf,byte-identical copy
+IMG_4471.pdf,receipt,Lunchbox,2026-10-06,9.75,GBP,0412-118,file,Finance/Bills/2026/Meals/,2026-10-06 Lunchbox - Receipt 0412-118.pdf,,"photo of a till receipt, no text layer"
+IMG_4502.pdf,receipt,Lunchbox,2026-10-14,12.40,GBP,0412-266,file,Finance/Bills/2026/Meals/,2026-10-14 Lunchbox - Receipt 0412-266.pdf,,"faded thermal paper, no text layer"
+IMG_4630.pdf,receipt,Lunchbox,2026-10-27,11.20,GBP,0412-397,file,Finance/Bills/2026/Meals/,2026-10-27 Lunchbox - Receipt 0412-397.pdf,,"photographed at an angle, no text layer"
+scan0007.pdf,invoice,Fairway Accountants,2026-09-30,800.00,GBP,FW-2026-097,file,Finance/Bills/2026/Legal & professional/,2026-09-30 Fairway Accountants - Invoice FW-2026-097.pdf,,"scanned; total 2,400.00 but only 800.00 is payable after the retainer"
+Invoice CH-55190.pdf,invoice,Codeharbor,2026-11-05,19.00,USD,CH-55190,file,Finance/Bills/2026/Software & apps/,2026-11-05 Codeharbor - Invoice CH-55190.pdf,,"US vendor, numeric date 11/05/2026 with nothing else to go on: 5 November"
+Cloudnote invoice CN-INV-2026-0931.pdf,invoice,Cloudnote,2026-11-18,214.00,EUR,CN-INV-2026-0931,file,Finance/Bills/2026/Software & apps/,2026-11-18 Cloudnote - Invoice CN-INV-2026-0931.pdf,,billed in EUR; the GBP figure is a guide only

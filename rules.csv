@@ -1,0 +1,11 @@
+doc_type,party,folder,source
+invoice,*,Finance/Bills/{yyyy}/{category}/,setup
+receipt,*,Finance/Bills/{yyyy}/{category}/,setup
+credit_note,*,Finance/Bills/{yyyy}/{category}/,setup
+bank_statement,*,Finance/Bank/{yyyy}/Statements/,setup
+contract,*,Legal/Contracts/{party}/,setup
+corporate,*,Corporate/Board resolutions/{yyyy}/,setup
+payroll,*,Finance/Payroll/{yyyy}/Reports/,setup
+other,*,SKIP,setup
+statement,PensionTrust,Finance/Payroll/{yyyy}/Pensions/,setup
+statement,Skyline Card,Finance/Bank/{yyyy}/Card statements/,setup

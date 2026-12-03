@@ -1,0 +1,11 @@
+line,bank_date,amount,currency,description,memo,recon_question
+B018,2026-10-05,-1620.00,GBP,Harbour Offices,INV-HO-18262 deposit,Is this 1620.00 GBP a refundable deposit (an asset) or an expense?
+B027,2026-10-15,-480.00,GBP,Relaywire,INV-2207,"INV-2207 looks paid twice (B026 and B027). Was it, and should we request a refund?"
+B030,2026-10-16,-126.00,GBP,Transaction,,"Who was this 126.00 GBP 'Transaction' on 2026-10-16 paid to, and what was it for?"
+B031,2026-10-24,-124.50,GBP,Skyline Card Plan,Metal plan,What category should Skyline Card Plan (124.50 GBP) go to?
+B033,2026-10-26,-3200.00,GBP,BrightHire,Placement fee,What is BrightHire (3200.00 GBP) and which category should it go to?
+B022,2026-10-29,-7657.48,GBP,PayrollCo,US payroll 16-31 Oct,The journal for 'US payroll 16-31 Oct' is not booked yet. Leave this parked?
+C011,2026-11-16,-89.00,GBP,Oakline Furniture,,What is Oakline Furniture (89.00 GBP) and which category should it go to?
+C012,2026-11-17,-126.00,GBP,Transaction,,"DR-1.2 says the 126.00 GBP 'Transaction' is Namefold, billed quarterly, but it is back after 32 days. Has the billing changed?"
+C013,2026-11-18,-640.00,GBP,Transaction,,"Who was this 640.00 GBP 'Transaction' on 2026-11-18 paid to, and what was it for?"
+C014,2026-11-19,-19.80,GBP,Sent money to L. Varga,TR-2291044,"Is this the payment for REIMB-5? The register says unpaid."
