@@ -281,6 +281,22 @@ class Formats(unittest.TestCase):
         text = extract_text(self.d / "a.pptx")
         self.assertLess(text.index("Board meeting"), text.index("Second"))
 
+    def test_email_body_keeps_label_and_amount_together(self):
+        from archivist.formats import extract_text
+        from email.message import EmailMessage
+        m = EmailMessage()
+        m["From"], m["Subject"] = "Ridewell <r@example.com>", "Your trip"
+        m.set_content("plain")
+        m.add_alternative("<style>x{}</style><table><tr><td>VAT</td><td>&pound;2.90</td></tr>"
+                          "<tr><td>Total charged</td><td>&pound;17.40</td></tr></table>", subtype="html")
+        (self.d / "r.eml").write_bytes(bytes(m))
+        text = extract_text(self.d / "r.eml")
+        self.assertIn("Subject: Your trip", text)
+        self.assertIn("Total charged £17.40", text)
+        self.assertNotIn("x{}", text)
+        rec = record(party="Ridewell", reference=None, doc_type="receipt", total_amount=2.90, subtotal=None, tax=None)
+        self.assertTrue(any("not on a line" in f for f in check(rec, text, KNOWN, TODAY)))
+
     def test_unknown_and_broken_files(self):
         from archivist.formats import extract_text, kind_of
         self.assertIsNone(kind_of(self.d / "a.heic"))

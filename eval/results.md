@@ -1,23 +1,23 @@
 # Eval results
 
-Provider: `replay`. 49 mock documents, 47 unique (one is a byte-identical copy). The answer key is `mock/answer_key.csv`.
+Provider: `replay`. 52 mock documents, 50 unique (one is a byte-identical copy). The answer key is `mock/answer_key.csv`.
 
 ## What each model read, before any checks
 
 | Model | Type | Party | Date | Amount | Currency | Reference | Cost / doc | Seconds / doc |
 |---|---|---|---|---|---|---|---|---|
-| Haiku 5.5 | 47/47 | 47/47 | 46/47 | 46/47 | 45/47 | 46/47 | $0.0010 | 5.5 |
-| Sonnet 5.5 | 47/47 | 47/47 | 47/47 | 47/47 | 46/47 | 47/47 | $0.0167 | 5.9 |
-| Opus 5.5 | 47/47 | 47/47 | 47/47 | 47/47 | 45/47 | 47/47 | $0.0337 | 6.3 |
+| Haiku 5.5 | 50/50 | 50/50 | 49/50 | 49/50 | 47/50 | 49/50 | $0.0010 | 5.7 |
+| Sonnet 5.5 | 50/50 | 50/50 | 50/50 | 50/50 | 49/50 | 50/50 | $0.0163 | 6.0 |
+| Opus 5.5 | 50/50 | 50/50 | 50/50 | 50/50 | 48/50 | 50/50 | $0.0329 | 6.5 |
 
 ## Filing the inbox end to end
 
 | Setup | Right outcome | Wrong filings | Wrong figures indexed | Escalated | Reading cost | Cost / doc |
 |---|---|---|---|---|---|---|
-| Haiku 5.5 only | 42/49 | 0 | 0 | 0 | $0.0466 | $0.0010 |
-| Sonnet 5.5 only | 43/49 | 0 | 0 | 0 | $0.7858 | $0.0160 |
-| Opus 5.5 only | 43/49 | 0 | 0 | 0 | $1.5853 | $0.0324 |
-| Ladder: Haiku → Sonnet → Opus | 49/49 | 0 | 0 | 7 | $0.1670 | $0.0034 |
+| Haiku 5.5 only | 45/52 | 0 | 0 | 0 | $0.0487 | $0.0009 |
+| Sonnet 5.5 only | 46/52 | 0 | 0 | 0 | $0.8174 | $0.0157 |
+| Opus 5.5 only | 46/52 | 0 | 0 | 0 | $1.6473 | $0.0317 |
+| Ladder: Haiku → Sonnet → Opus | 52/52 | 0 | 0 | 7 | $0.1691 | $0.0033 |
 
 ## Planted mistakes
 
@@ -41,6 +41,7 @@ Each row plants one mistake in Haiku 5.5's reading of one document, then files t
 
 | Model | Document | Field | Read | Answer key |
 |---|---|---|---|---|
+| Haiku 5.5 | Black Friday at Oakline.eml | currency | GBP |  |
 | Haiku 5.5 | Board pack - Q3 2026.pptx | currency | GBP |  |
 | Haiku 5.5 | Lumen Bio - pilot SOW v3.docx | total_amount | 20000 |  |
 | Haiku 5.5 | Lumen Bio - pilot SOW v3.docx | currency | GBP |  |

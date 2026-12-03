@@ -1,0 +1,23 @@
+From: Oakline Furniture <orders@oakline.example>
+To: accounts@fernhill-analytics.example
+Date: Thu, 26 Nov 2026 10:04:51 +0000
+Subject: Order confirmed: OF-59310
+Message-ID: <of59310@mock.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Hi Fernhill Analytics,
+
+Thanks for your order. We've taken payment and will dispatch within 2 working=
+ days.
+
+Order: OF-59310
+Order date: 26 November 2026
+
+1 x Desk lamp, matte black          GBP 37.50
+VAT 20%                             GBP 7.50
+Order total (paid)                  GBP 45.00
+
+Paid by card ending 4417.
+Oakline Furniture Ltd

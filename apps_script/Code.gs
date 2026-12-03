@@ -7,6 +7,9 @@
  * reads what it can and parks the rest for a person, so nothing is silently dropped.
  * Only obvious noise is skipped: inline images (signature logos), calendar invites,
  * contact cards and signature files.
+ *
+ * Some receipts have no attachment at all: the email is the receipt (taxi rides, online
+ * orders, app stores). Those are saved as .eml files, so the archivist can read them too.
  * New in v2: when anything was saved, it sends a repository_dispatch to GitHub, which
  * starts the filing run straight away instead of waiting for the daily schedule.
  *
@@ -24,6 +27,10 @@ const DONE_LABEL = 'PDF-Filed';
 const SEARCH = 'has:attachment -label:' + DONE_LABEL + ' newer_than:30d';
 const SKIP_EXT = /\.(ics|vcf|p7s|asc|sig)$/i;
 const SMALL_IMAGE = 15 * 1024; // images under this size are almost always logos and icons
+// Emails that are themselves receipts. Marketing that slips in is read, called "other" and skipped.
+const RECEIPT_SEARCH = '-has:attachment -label:' + DONE_LABEL + ' newer_than:30d ' +
+    'subject:(receipt OR invoice OR "order confirmed" OR "order confirmation" OR "your order" OR ' +
+    '"payment received" OR "your trip" OR "your ride" OR "thanks for your payment")';
 
 function savePdfs() {
   const label = GmailApp.getUserLabelByName(DONE_LABEL) || GmailApp.createLabel(DONE_LABEL);
@@ -42,6 +49,19 @@ function savePdfs() {
         folder.createFile(att.copyBlob()).setDescription('From: ' + msg.getFrom() + ' | ' + msg.getSubject());
         saved++;
       });
+    });
+    thread.addLabel(label);
+  });
+
+  GmailApp.search(RECEIPT_SEARCH, 0, 50).forEach(function (thread) {
+    thread.getMessages().forEach(function (msg) {
+      const month = Utilities.formatDate(msg.getDate(), Session.getScriptTimeZone(), 'yyyy-MM');
+      const folder = folderNamed_(root, month);
+      const name = (msg.getSubject() || 'email').replace(/[\\/:*?"<>|]/g, '-').slice(0, 120) + '.eml';
+      if (folder.getFilesByName(name).hasNext()) return;
+      folder.createFile(Utilities.newBlob(msg.getRawContent(), 'message/rfc822', name))
+          .setDescription('From: ' + msg.getFrom() + ' | receipt in the email body');
+      saved++;
     });
     thread.addLabel(label);
   });

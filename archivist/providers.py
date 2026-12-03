@@ -39,8 +39,14 @@ def sha256(data: bytes) -> str:
 
 def as_text(path: Path) -> str:
     """Office files go to the model as their text, labelled with what they were."""
-    kind = {"word": "Word document", "excel": "Excel workbook", "powerpoint": "PowerPoint deck"}[kind_of(path)]
-    return f"The text of a {kind} named {path.name!r}:\n\n{extract_text(path)}"
+    kind = {"word": "Word document", "excel": "Excel workbook", "powerpoint": "PowerPoint deck",
+            "email": "email"}[kind_of(path)]
+    note = ""
+    if kind == "email":  # kept here, not in the system prompt, so other documents read exactly as before
+        note = ("It may be a receipt or invoice sent as the email itself. The party is the business that sent it; "
+                "the date is the one in the body (order or payment date), else the sent date. A marketing "
+                "email is other.\n")
+    return f"The text of {'an' if kind[0] in 'aeiou' else 'a'} {kind} named {path.name!r}:\n{note}\n{extract_text(path)}"
 
 
 @dataclass

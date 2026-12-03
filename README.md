@@ -2,7 +2,7 @@
 
 ![eval](https://github.com/niconemtala/archivist/actions/workflows/ci.yml/badge.svg)
 
-Every document that arrives by email gets read, checked, named and filed in the right folder, with nobody's laptop switched on. That means PDFs, photos of receipts, and Word, Excel and PowerPoint files. Anything it can't read is parked for a person, never dropped. When the reconciliation agent finds a bank line with no paperwork behind it, it asks the archivist, which looks the document up in its index.
+Every document that arrives by email gets read, checked, named and filed in the right folder, with nobody's laptop switched on. That means PDFs, photos of receipts, Word, Excel and PowerPoint files, and receipts that are the email itself, with no attachment. Anything it can't read is parked for a person, never dropped. When the reconciliation agent finds a bank line with no paperwork behind it, it asks the archivist, which looks the document up in its index.
 
 This is version 2. Version 1 ran as a Claude skill on my Mac: a Google Apps Script saved email PDFs to Drive, and each morning Claude read them and filed them into SharePoint through the OneDrive folder synced to my laptop. It worked, but it only ran when the laptop was on, and the model did everything, including moving files. Once, a PDF got corrupted on its way through the model's context. It also only took PDFs, while invoices, expense claims and contracts also arrive as photos and Office files. Version 2 keeps the Apps Script, widens what it saves, and moves everything else to code.
 
@@ -49,20 +49,21 @@ The model does one thing: it reads the document and returns a record with a fixe
 | Word (.docx) | Its text, paragraphs and tables | The same text |
 | Excel (.xlsx) | Every sheet, row by row, with date cells shown as dates | The same text |
 | PowerPoint (.pptx) | Every slide, then the speaker notes | The same text |
+| A receipt email with no attachment (.eml) | Sender, date, subject and body, with HTML tables kept row by row | The same text |
 | Anything else (HEIC, zip, old .doc and .xls, Pages) | Not read | Parked with a note to save it as PDF |
 
-The filed copy is always the original file, renamed. Calendar invites, contact cards and small signature logos are skipped by the Apps Script before they reach Drive. A bigger logo that gets through is read, called "other" and skipped.
+The Apps Script saves an email as a .eml file when its subject looks like a receipt, order or invoice and it has no attachment: taxi rides, online orders, app stores. Marketing that slips through is read, called "other" and skipped. The filed copy is always the original file, renamed. Calendar invites, contact cards and small signature logos are skipped by the Apps Script before they reach Drive. A bigger logo that gets through is read, called "other" and skipped.
 
 ## Results
 
-`python3 eval.py` files the 49 files in the mock inbox (42 PDFs, a photo, two Word files, an Excel claim, a PowerPoint board pack, a signature logo and an iPhone HEIC) against an answer key, and fails CI if anything regresses. It replays recorded readings from real model runs, so it is free and gives the same answer every time. [Full results](eval/results.md).
+`python3 eval.py` files the 52 files in the mock inbox (42 PDFs, a photo, two Word files, an Excel claim, a PowerPoint board pack, three emails with no attachment, a signature logo and an iPhone HEIC) against an answer key, and fails CI if anything regresses. It replays recorded readings from real model runs, so it is free and gives the same answer every time. [Full results](eval/results.md).
 
 | Setup | Right outcome | Wrong filings | Cost per document |
 |---|---|---|---|
-| Haiku only | 42/49 | 0 | $0.0010 |
-| Sonnet only | 43/49 | 0 | $0.0160 |
-| Opus only | 43/49 | 0 | $0.0324 |
-| **Ladder: Haiku → Sonnet → Opus** | **49/49** | **0** | **$0.0034** |
+| Haiku only | 45/52 | 0 | $0.0009 |
+| Sonnet only | 46/52 | 0 | $0.0157 |
+| Opus only | 46/52 | 0 | $0.0317 |
+| **Ladder: Haiku → Sonnet → Opus** | **52/52** | **0** | **$0.0033** |
 
 The single-model setups park the five photos and scans, because one model has no second reading to agree with. Haiku also parks the draft contract: it gave a reference that isn't printed on the document, so the check rejected it. On the ladder, those go up to Sonnet and the whole inbox files correctly for about a tenth of the cost of Opus alone. Costs are from Claude Code's headless runs and include its own prompt overhead, so a direct API call costs less.
 
@@ -100,7 +101,7 @@ The tenth is a payroll run, which has no bill. The archivist says so and doesn't
 ## Run it
 
 ```bash
-python3 -m unittest discover tests      # 38 tests, no network
+python3 -m unittest discover tests      # 39 tests, no network
 python3 eval.py                         # the eval, from recorded readings
 python3 archivist.py run --provider replay
 python3 archivist.py status

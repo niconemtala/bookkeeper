@@ -19,6 +19,7 @@ sys.path.insert(0, str(HERE))
 from pdfwriter import write_pdf  # noqa: E402
 from scans import logo, scanned_letter, till_receipt  # noqa: E402
 from ooxml import docx, pptx, xlsx  # noqa: E402
+from emails import eml  # noqa: E402
 
 INBOX = HERE / "inbox"
 US = "Fernhill Analytics Ltd, 14 Calder Yard, London EC2A 4NE"
@@ -549,6 +550,52 @@ def build():
     truth("WhatsApp Image 2026-11-12 at 13.02.41.jpeg", "receipt", "Lunchbox", "2026-11-12", 8.60, "GBP", "0412-512",
           "Finance/Bills/2026/Meals/", "2026-11-12 Lunchbox - Receipt 0412-512.jpeg",
           note="a JPEG photo forwarded from a phone, no text layer")
+    # --- Receipts that are the email itself (no attachment) -------------------------
+    eml(INBOX / "Your Ridewell trip on 25 November.eml", sender="Ridewell <receipts@ridewell.example>",
+        subject="Your Wednesday evening trip with Ridewell", date="Wed, 25 Nov 2026 19:12:03 +0000", msg_id="rw3304",
+        text="Thanks for riding with Ridewell. Total GBP 17.40. Receipt RW-5520-3304.",
+        html="""<html><head><style>td{padding:4px}</style></head><body>
+<h2>Thanks for riding, Fernhill Analytics</h2>
+<p>Ridewell UK Ltd, 3 Quay Street, Manchester M3 3HN</p>
+<p>Receipt RW-5520-3304 &middot; 25 November 2026, 18:51</p>
+<p>Shoreditch to King&#39;s Cross</p>
+<table>
+<tr><td>Trip fare</td><td>&pound;14.50</td></tr>
+<tr><td>VAT (20%)</td><td>&pound;2.90</td></tr>
+<tr><td><b>Total charged</b></td><td><b>&pound;17.40</b></td></tr>
+</table>
+<p>Charged to Visa &bull;&bull;&bull;&bull; 4417</p>
+</body></html>""")
+    truth("Your Ridewell trip on 25 November.eml", "receipt", "Ridewell", "2026-11-25", 17.40, "GBP", "RW-5520-3304",
+          "Finance/Bills/2026/Travel: taxis/", "2026-11-25 Ridewell - Receipt RW-5520-3304.eml",
+          note="an HTML receipt email with no attachment")
+    eml(INBOX / "Order confirmed OF-59310.eml", sender="Oakline Furniture <orders@oakline.example>",
+        subject="Order confirmed: OF-59310", date="Thu, 26 Nov 2026 10:04:51 +0000", msg_id="of59310",
+        text="""Hi Fernhill Analytics,
+
+Thanks for your order. We've taken payment and will dispatch within 2 working days.
+
+Order: OF-59310
+Order date: 26 November 2026
+
+1 x Desk lamp, matte black          GBP 37.50
+VAT 20%                             GBP 7.50
+Order total (paid)                  GBP 45.00
+
+Paid by card ending 4417.
+Oakline Furniture Ltd""")
+    truth("Order confirmed OF-59310.eml", "receipt", "Oakline Furniture", "2026-11-26", 45.00, "GBP", "OF-59310",
+          "Finance/Bills/2026/Office supplies/", "2026-11-26 Oakline Furniture - Receipt OF-59310.eml",
+          note="a plain-text order confirmation; payment taken, so a receipt")
+    eml(INBOX / "Black Friday at Oakline.eml", sender="Oakline Furniture <hello@oakline.example>",
+        subject="Black Friday: 30% off desks, today only", date="Fri, 27 Nov 2026 07:00:00 +0000", msg_id="bf2026",
+        html="""<html><body><h1>Black Friday at Oakline</h1>
+<table><tr><td>Sit-stand desk</td><td>was &pound;420.00</td><td>now &pound;294.00</td></tr>
+<tr><td>Monitor arm</td><td>was &pound;89.00</td><td>now &pound;62.30</td></tr></table>
+<p>Order by midnight. Unsubscribe any time.</p></body></html>""")
+    truth("Black Friday at Oakline.eml", "other", "Oakline Furniture", "2026-11-27", None, "", "", "", "", expect="skip",
+          note="a marketing email that the receipt search also picks up")
+
     logo(INBOX / "image001.png")
     truth("image001.png", "other", "Harbour Offices", "", None, "", "", "", "", expect="skip",
           note="an email signature logo that came along as an attachment")

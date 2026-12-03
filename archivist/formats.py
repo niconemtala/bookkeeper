@@ -5,14 +5,20 @@
     word         .docx: paragraphs and tables
     excel        .xlsx: every sheet, row by row, dates shown as dates
     powerpoint   .pptx: every slide, then the speaker notes
+    email        .eml: a receipt that lives in the email body (the Apps Script saves these
+                 when a receipt email has no attachment): headers, then the body as text
 
 Office files are zip archives of XML, so the standard library reads them. Anything else
 (.doc, .xls, .heic, .zip, ...) is not dropped: the pipeline parks it for a person.
 """
 from __future__ import annotations
 
+import email
+import email.policy
+import html
 import re
 import zipfile
+from html.parser import HTMLParser
 from datetime import date, timedelta
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -22,7 +28,7 @@ from .pdftext import extract_text as pdf_text
 KINDS = {
     ".pdf": "pdf",
     ".jpg": "image", ".jpeg": "image", ".png": "image", ".webp": "image", ".gif": "image",
-    ".docx": "word", ".xlsx": "excel", ".pptx": "powerpoint",
+    ".docx": "word", ".xlsx": "excel", ".pptx": "powerpoint", ".eml": "email",
 }
 MEDIA_TYPES = {
     ".pdf": "application/pdf", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
@@ -30,6 +36,7 @@ MEDIA_TYPES = {
     ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    ".eml": "message/rfc822",
 }
 # Files that are never business documents: email signature logos, calendar invites and the like.
 IGNORE = {".ics", ".vcf", ".p7s", ".asc", ".sig"}
@@ -61,7 +68,9 @@ def extract_text(path: Path) -> str:
             return xlsx_text(path)
         if kind == "powerpoint":
             return pptx_text(path)
-    except (zipfile.BadZipFile, KeyError, ET.ParseError):
+        if kind == "email":
+            return eml_text(path)
+    except (zipfile.BadZipFile, KeyError, ET.ParseError, UnicodeDecodeError):
         return ""
     return ""
 
@@ -187,3 +196,54 @@ def pptx_text(path: Path) -> str:
                 if note:
                     out.append("Notes: " + " ".join(note))
     return "\n".join(out)
+
+
+# --- Email ------------------------------------------------------------------------
+class _HtmlText(HTMLParser):
+    """HTML to text that keeps a table row on one line, so a label stays next to its amount."""
+
+    BLOCK = {"p", "div", "br", "tr", "li", "h1", "h2", "h3", "h4", "table", "section"}
+    SKIP = {"style", "script", "head", "title"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.out, self.skip = [], 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.SKIP:
+            self.skip += 1
+        elif tag in self.BLOCK:
+            self.out.append("\n")
+        elif tag in ("td", "th"):
+            self.out.append("   ")
+
+    def handle_endtag(self, tag):
+        if tag in self.SKIP:
+            self.skip = max(0, self.skip - 1)
+        elif tag in self.BLOCK:
+            self.out.append("\n")
+
+    def handle_data(self, data):
+        if not self.skip:
+            self.out.append(data)
+
+    def text(self) -> str:
+        lines = (re.sub(r"[ \t\xa0]+", " ", line).strip() for line in "".join(self.out).splitlines())
+        return "\n".join(line for line in lines if line)
+
+
+def html_text(markup: str) -> str:
+    p = _HtmlText()
+    p.feed(markup)
+    return html.unescape(p.text())
+
+
+def eml_text(path: Path) -> str:
+    msg = email.message_from_bytes(Path(path).read_bytes(), policy=email.policy.default)
+    head = [f"{h}: {msg[h]}" for h in ("From", "To", "Date", "Subject") if msg[h]]
+    body = msg.get_body(preferencelist=("html", "plain"))
+    text = ""
+    if body is not None:
+        content = body.get_content()
+        text = html_text(content) if body.get_content_type() == "text/html" else content.strip()
+    return "\n".join(head) + "\n\n" + text

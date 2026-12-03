@@ -3,7 +3,7 @@
     python3 record.py --provider claude-code                 every model in the ladder
     python3 record.py --provider anthropic --models claude-haiku-5-5
 
-Spends real tokens: about 41 documents x the models you name.
+Spends real tokens: about 50 documents x the models you name.
 """
 from __future__ import annotations
 

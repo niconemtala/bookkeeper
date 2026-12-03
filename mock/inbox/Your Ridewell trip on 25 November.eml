@@ -1,0 +1,33 @@
+From: Ridewell <receipts@ridewell.example>
+To: accounts@fernhill-analytics.example
+Date: Wed, 25 Nov 2026 19:12:03 +0000
+Subject: Your Wednesday evening trip with Ridewell
+Message-ID: <rw3304@mock.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=====mock-rw3304"
+
+--=====mock-rw3304
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Thanks for riding with Ridewell. Total GBP 17.40. Receipt RW-5520-3304.
+
+--=====mock-rw3304
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+<html><head><style>td{padding:4px}</style></head><body>
+<h2>Thanks for riding, Fernhill Analytics</h2>
+<p>Ridewell UK Ltd, 3 Quay Street, Manchester M3 3HN</p>
+<p>Receipt RW-5520-3304 &middot; 25 November 2026, 18:51</p>
+<p>Shoreditch to King&#39;s Cross</p>
+<table>
+<tr><td>Trip fare</td><td>&pound;14.50</td></tr>
+<tr><td>VAT (20%)</td><td>&pound;2.90</td></tr>
+<tr><td><b>Total charged</b></td><td><b>&pound;17.40</b></td></tr>
+</table>
+<p>Charged to Visa &bull;&bull;&bull;&bull; 4417</p>
+</body></html>
+
+--=====mock-rw3304--

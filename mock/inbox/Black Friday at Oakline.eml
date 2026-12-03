@@ -1,0 +1,27 @@
+From: Oakline Furniture <hello@oakline.example>
+To: accounts@fernhill-analytics.example
+Date: Fri, 27 Nov 2026 07:00:00 +0000
+Subject: Black Friday: 30% off desks, today only
+Message-ID: <bf2026@mock.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=====mock-bf2026"
+
+--=====mock-bf2026
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+This email is best viewed in HTML.
+
+--=====mock-bf2026
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><h1>Black Friday at Oakline</h1>
+<table><tr><td>Sit-stand desk</td><td>was &pound;420.00</td><td>now &pound;29=
+4.00</td></tr>
+<tr><td>Monitor arm</td><td>was &pound;89.00</td><td>now &pound;62.30</td></t=
+r></table>
+<p>Order by midnight. Unsubscribe any time.</p></body></html>
+
+--=====mock-bf2026--
