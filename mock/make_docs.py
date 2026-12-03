@@ -9,6 +9,7 @@ so the recon agent can ask the archivist for the paperwork behind a bank line.
 from __future__ import annotations
 
 import csv
+from datetime import date
 import os
 import sys
 from pathlib import Path
@@ -16,7 +17,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from pdfwriter import write_pdf  # noqa: E402
-from scans import scanned_letter, till_receipt  # noqa: E402
+from scans import logo, scanned_letter, till_receipt  # noqa: E402
+from ooxml import docx, pptx, xlsx  # noqa: E402
 
 INBOX = HERE / "inbox"
 US = "Fernhill Analytics Ltd, 14 Calder Yard, London EC2A 4NE"
@@ -158,8 +160,9 @@ def receipt_simple(fn, vendor, ref, date_iso, date_text, cur, items, folder_cat,
 
 def build():
     INBOX.mkdir(parents=True, exist_ok=True)
-    for f in INBOX.glob("*.pdf"):
-        f.unlink()
+    for f in INBOX.iterdir():
+        if f.is_file():
+            f.unlink()
 
     # --- October: the bills behind run 1 of the recon agent -------------------------
     receipt_simple("Cloudnote-receipt-2026-10-01.pdf", "Cloudnote", "CN-2026-104417", "2026-10-01",
@@ -474,6 +477,85 @@ def build():
     truth("Cloudnote invoice CN-INV-2026-0931.pdf", "invoice", "Cloudnote", "2026-11-18", amt, "EUR",
           "CN-INV-2026-0931", "Finance/Bills/2026/Software & apps/",
           "2026-11-18 Cloudnote - Invoice CN-INV-2026-0931.pdf", note="billed in EUR; the GBP figure is a guide only")
+
+    # --- Not PDFs: what else arrives by email ---------------------------------------
+    serial = lambda iso: (date.fromisoformat(iso) - date(1899, 12, 30)).days  # noqa: E731
+    xlsx(INBOX / "Expense claim - L Varga - Nov 2026.xlsx", [("Claim", [
+        ["Fernhill Analytics: expense claim"],
+        ["Claim ref", "REIMB-5"],
+        ["Name", "L. Varga"],
+        ["Submitted", ("date", serial("2026-11-11"))],
+        [],
+        ["Date", "Description", "Category", "Amount (GBP)"],
+        [("date", serial("2026-11-10")), "Train, London Liverpool St to Cambridge (Lumen Bio pilot kick-off)",
+         "Travel", 19.80],
+        [None, None, "Total to reimburse", ("sum", 19.80, "SUM(D7:D7)")],
+        [],
+        ["Approved by", "A. Brandt", "Receipt attached: yes"],
+    ]), ("Notes", [["Paid to the claimant's personal account. Card: none (personal funds)."]])])
+    truth("Expense claim - L Varga - Nov 2026.xlsx", "expense_claim", "L. Varga", "2026-11-11", 19.80, "GBP",
+          "REIMB-5", "Finance/Expense claims/2026/", "2026-11-11 L. Varga - Expense claim REIMB-5.xlsx",
+          note="Excel; dates are real date cells; answers recon C014 (19.80 to L. Varga)")
+    docx(INBOX / "Lumen Bio - pilot SOW v3.docx", [
+        ("b", "STATEMENT OF WORK No. 1 (DRAFT v3, 24 November 2026)"),
+        "Under the Mutual NDA dated 11 October 2026 between Fernhill Analytics Ltd and Lumen Bio Ltd.",
+        "",
+        ("b", "1. Services"),
+        "Fernhill Analytics will build and run a 12-week assay-data pipeline pilot for Lumen Bio.",
+        ("b", "2. Fees"),
+        ("table", [["Milestone", "Due", "Fee (GBP, ex VAT)"],
+                   ["Kick-off and data audit", "Week 2", "6,000.00"],
+                   ["Pipeline live on sample data", "Week 8", "9,000.00"],
+                   ["Handover and report", "Week 12", "5,000.00"],
+                   ["Total", "", "20,000.00"]]),
+        ("b", "3. Signatures"),
+        "For Fernhill Analytics Ltd: ____________________   Date: __________",
+        "For Lumen Bio Ltd: ____________________   Date: __________",
+        "Comments from Lumen Bio legal are tracked in v2. Not for signature until finance approves.",
+    ])
+    truth("Lumen Bio - pilot SOW v3.docx", "contract", "Lumen Bio", "2026-11-24", None, "", "",
+          "Legal/Contracts/Lumen Bio/", "2026-11-24 Lumen Bio - Contract (draft).docx",
+          note="Word; an unsigned draft with fee figures that are not a bill")
+    pptx(INBOX / "Board pack - Q3 2026.pptx", [
+        ("Fernhill Analytics: board meeting, 22 October 2026", ["Q3 2026 board pack", "Prepared by the operations team"]),
+        ("Q3 in numbers", ["Revenue GBP 184,300 (Q2: 151,900)", "Cash at 30 September: GBP 1,212,400",
+                           "Runway: 21 months at current burn", "Headcount: 11"]),
+        ("For approval", ["Option grants to two new hires (written resolution to follow)",
+                          "Desk licence renewal with Harbour Offices"]),
+    ])
+    truth("Board pack - Q3 2026.pptx", "board_paper", "Fernhill Analytics", "2026-10-22", None, "", "",
+          "Corporate/Board packs/2026/", "2026-10-22 Fernhill Analytics - Board pack.pptx",
+          note="PowerPoint; full of money figures, none of them a total to book")
+    docx(INBOX / "Harbour Offices invoice INV-HO-19004.docx", [
+        ("b", "Harbour Offices Ltd"), ADDR["Harbour Offices"], "",
+        ("b", "INVOICE"),
+        "Invoice no.: INV-HO-19004",
+        "Date: 20 November 2026",
+        "Bill to: " + US, "",
+        ("table", [["Description", "Amount"],
+                   ["Meeting room hire, Boardroom 2, 19 November 2026 (full day)", "GBP 150.00"],
+                   ["VAT 20%", "GBP 30.00"],
+                   ["Total", "GBP 180.00"]]),
+        "Payable within 14 days.",
+    ])
+    truth("Harbour Offices invoice INV-HO-19004.docx", "invoice", "Harbour Offices", "2026-11-20", 180.00, "GBP",
+          "INV-HO-19004", "Finance/Bills/2026/Rent/", "2026-11-20 Harbour Offices - Invoice INV-HO-19004.docx",
+          note="Word invoice from a known vendor")
+    till_receipt(INBOX / "WhatsApp Image 2026-11-12 at 13.02.41.jpeg", [
+        "^LUNCHBOX", "^Old Street Kiosk", "^VAT No. GB 318 2207 41", "", "12/11/26          12:49",
+        "Halloumi wrap           6.20", "Sparkling water         2.40", "-------------------------",
+        "TOTAL                  £8.60", "VAT incl @20%          £1.43", "VISA ****4417          £8.60",
+        "", "Receipt 0412-512", "^Thank you!"], seed=5, angle=2.5, fmt="JPEG")
+    truth("WhatsApp Image 2026-11-12 at 13.02.41.jpeg", "receipt", "Lunchbox", "2026-11-12", 8.60, "GBP", "0412-512",
+          "Finance/Bills/2026/Meals/", "2026-11-12 Lunchbox - Receipt 0412-512.jpeg",
+          note="a JPEG photo forwarded from a phone, no text layer")
+    logo(INBOX / "image001.png")
+    truth("image001.png", "other", "Harbour Offices", "", None, "", "", "", "", expect="skip",
+          note="an email signature logo that came along as an attachment")
+    (INBOX / "IMG_4718.HEIC").write_bytes(b"\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic" + bytes(64))
+    truth("IMG_4718.HEIC", "", "", "", None, "", "", "", "", expect="park",
+          note="iPhone photo format the models can't take: parked, not dropped")
+    (INBOX / "invite.ics").write_text("BEGIN:VCALENDAR\nVERSION:2.0\nEND:VCALENDAR\n")
 
     with open(HERE / "answer_key.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(DOCS[0].keys()))

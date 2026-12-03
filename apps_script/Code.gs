@@ -1,8 +1,12 @@
 /**
- * Email PDFs -> Google Drive, then tell GitHub to run the archivist.
+ * Email attachments -> Google Drive, then tell GitHub to run the archivist.
  *
- * The same job as v1's script: every 10 minutes, save each PDF attachment from new mail
- * into Drive under "Email PDFs/YYYY-MM/" and label the thread so it is not saved twice.
+ * v1 saved PDFs only. This saves every attachment that could be a business document
+ * (PDFs, photos, Word, Excel, PowerPoint, and anything unfamiliar) into Drive under
+ * "Email PDFs/YYYY-MM/", and labels the thread so it is not saved twice. The archivist
+ * reads what it can and parks the rest for a person, so nothing is silently dropped.
+ * Only obvious noise is skipped: inline images (signature logos), calendar invites,
+ * contact cards and signature files.
  * New in v2: when anything was saved, it sends a repository_dispatch to GitHub, which
  * starts the filing run straight away instead of waiting for the daily schedule.
  *
@@ -11,13 +15,15 @@
  *   2. Project Settings -> Script Properties:
  *        GITHUB_REPO   owner/archivist
  *        GITHUB_TOKEN  a fine-grained token for that one repo, with "Contents: read and write"
- *                      (repository_dispatch needs it). Leave both out to only save PDFs.
+ *                      (repository_dispatch needs it). Leave both out to only save the files.
  *   3. Run installTrigger() once and accept the permissions.
  */
 
-const ROOT_FOLDER = 'Email PDFs';
+const ROOT_FOLDER = 'Email PDFs'; // v1's folder name, kept so nothing moves; it now holds all formats
 const DONE_LABEL = 'PDF-Filed';
-const SEARCH = 'has:attachment filename:pdf -label:' + DONE_LABEL + ' newer_than:30d';
+const SEARCH = 'has:attachment -label:' + DONE_LABEL + ' newer_than:30d';
+const SKIP_EXT = /\.(ics|vcf|p7s|asc|sig)$/i;
+const SMALL_IMAGE = 15 * 1024; // images under this size are almost always logos and icons
 
 function savePdfs() {
   const label = GmailApp.getUserLabelByName(DONE_LABEL) || GmailApp.createLabel(DONE_LABEL);
@@ -29,8 +35,7 @@ function savePdfs() {
       const month = Utilities.formatDate(msg.getDate(), Session.getScriptTimeZone(), 'yyyy-MM');
       const folder = folderNamed_(root, month);
       msg.getAttachments({ includeInlineImages: false }).forEach(function (att) {
-        const isPdf = att.getContentType() === 'application/pdf' || /\.pdf$/i.test(att.getName());
-        if (!isPdf) return;
+        if (!wanted_(att)) return;
         // The archivist dedupes by content, so a repeated name is harmless; keep it readable.
         if (folder.getFilesByName(att.getName()).hasNext() &&
             sameSize_(folder.getFilesByName(att.getName()).next(), att)) return;
@@ -42,7 +47,15 @@ function savePdfs() {
   });
 
   if (saved > 0) dispatch_(saved);
-  console.log('Saved ' + saved + ' PDF(s)');
+  console.log('Saved ' + saved + ' file(s)');
+}
+
+function wanted_(att) {
+  const name = att.getName() || '';
+  const type = att.getContentType() || '';
+  if (SKIP_EXT.test(name) || type === 'text/calendar' || type === 'text/x-vcard') return false;
+  if (type.indexOf('image/') === 0 && att.getSize() < SMALL_IMAGE) return false;
+  return true;
 }
 
 function dispatch_(count) {

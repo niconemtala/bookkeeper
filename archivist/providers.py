@@ -1,4 +1,4 @@
-"""Who reads the PDF. One setting picks the provider; the reading ladder picks the models.
+"""Who reads the document. One setting picks the provider; the reading ladder picks the models.
 
     anthropic     Claude API (pay per token). Needs ANTHROPIC_API_KEY and `pip install anthropic`.
     openrouter    Any model on OpenRouter. Needs OPENROUTER_API_KEY. Standard library only.
@@ -22,6 +22,7 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .formats import extract_text, kind_of, media_type
 from .schema import RECORD_SCHEMA, SYSTEM_PROMPT, USER_PROMPT
 
 # US dollars per million tokens (input, output), Claude API list prices, November 2026.
@@ -34,6 +35,12 @@ PRICES = {
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def as_text(path: Path) -> str:
+    """Office files go to the model as their text, labelled with what they were."""
+    kind = {"word": "Word document", "excel": "Excel workbook", "powerpoint": "PowerPoint deck"}[kind_of(path)]
+    return f"The text of a {kind} named {path.name!r}:\n\n{extract_text(path)}"
 
 
 @dataclass
@@ -83,7 +90,14 @@ class AnthropicProvider(Provider):
 
     def read(self, pdf: Path, model: str) -> Reading:
         t0 = time.time()
-        data = base64.standard_b64encode(pdf.read_bytes()).decode()
+        kind = kind_of(pdf)
+        if kind in ("pdf", "image"):
+            data = base64.standard_b64encode(pdf.read_bytes()).decode()
+            block = {"type": "document" if kind == "pdf" else "image",
+                     "source": {"type": "base64", "media_type": media_type(pdf), "data": data}}
+        else:
+            block = {"type": "document", "title": pdf.name,
+                     "source": {"type": "text", "media_type": "text/plain", "data": as_text(pdf)}}
         try:
             resp = self.client.messages.create(
                 model=model,
@@ -91,7 +105,7 @@ class AnthropicProvider(Provider):
                 system=self.system,
                 output_config={"format": {"type": "json_schema", "schema": RECORD_SCHEMA}},
                 messages=[{"role": "user", "content": [
-                    {"type": "document", "source": {"type": "base64", "media_type": "application/pdf", "data": data}},
+                    block,
                     {"type": "text", "text": USER_PROMPT},
                 ]}],
             )
@@ -112,7 +126,7 @@ class AnthropicProvider(Provider):
 
 
 class OpenRouterProvider(Provider):
-    """OpenRouter's chat completions endpoint, with the PDF as a file part."""
+    """OpenRouter's chat completions endpoint: a PDF as a file part, a photo as an image, office files as text."""
 
     name = "openrouter"
     URL = "https://openrouter.ai/api/v1/chat/completions"
@@ -125,13 +139,20 @@ class OpenRouterProvider(Provider):
 
     def read(self, pdf: Path, model: str) -> Reading:
         t0 = time.time()
+        kind = kind_of(pdf)
         data = base64.b64encode(pdf.read_bytes()).decode()
+        if kind == "pdf":
+            part = {"type": "file", "file": {"filename": pdf.name, "file_data": f"data:application/pdf;base64,{data}"}}
+        elif kind == "image":
+            part = {"type": "image_url", "image_url": {"url": f"data:{media_type(pdf)};base64,{data}"}}
+        else:
+            part = {"type": "text", "text": as_text(pdf)}
         body = {
             "model": model,
             "messages": [
                 {"role": "system", "content": self.system},
                 {"role": "user", "content": [
-                    {"type": "file", "file": {"filename": pdf.name, "file_data": f"data:application/pdf;base64,{data}"}},
+                    part,
                     {"type": "text", "text": USER_PROMPT},
                 ]},
             ],
@@ -158,7 +179,7 @@ class OpenRouterProvider(Provider):
 class ClaudeCodeProvider(Provider):
     """Claude Code in headless mode: runs on a Claude plan instead of an API key.
 
-    Claude Code opens the PDF with its own Read tool and must answer in the record's JSON
+    Claude Code opens the PDF or photo with its own Read tool (office files: their text) and must answer in the record's JSON
     schema. Token counts include Claude Code's own overhead, so they run higher than the
     API's for the same document; cost_usd is what Claude Code reports (API-equivalent).
     """
@@ -174,8 +195,13 @@ class ClaudeCodeProvider(Provider):
     def read(self, pdf: Path, model: str) -> Reading:
         t0 = time.time()
         with tempfile.TemporaryDirectory() as tmp:
-            shutil.copy(pdf, Path(tmp) / "document.pdf")
-            cmd = [self.bin, "-p", "Read ./document.pdf, then fill in the record. " + USER_PROMPT,
+            if kind_of(pdf) in ("pdf", "image"):
+                name = "document" + pdf.suffix.lower()
+                shutil.copy(pdf, Path(tmp) / name)
+            else:
+                name = "document.txt"
+                (Path(tmp) / name).write_text(as_text(pdf), encoding="utf-8")
+            cmd = [self.bin, "-p", f"Read ./{name}, then fill in the record. " + USER_PROMPT,
                    "--model", model, "--system-prompt", self.system,
                    "--tools", "Read", "--allowedTools", "Read",
                    "--json-schema", json.dumps(RECORD_SCHEMA), "--output-format", "json",

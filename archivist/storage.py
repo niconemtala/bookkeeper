@@ -16,6 +16,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from .formats import media_type
+
 
 class StorageError(Exception):
     pass
@@ -131,7 +133,7 @@ class OneDrive:
             raise StorageError(f"{path} already exists; not overwriting")
         if len(data) <= self.SIMPLE_LIMIT:
             self._call("PUT", self._item(path) + "/content?@microsoft.graph.conflictBehavior=fail", data,
-                       "application/pdf")
+                       media_type(Path(name)))
         else:
             _, s = self._call("POST", self._item(path) + "/createUploadSession",
                               json.dumps({"item": {"@microsoft.graph.conflictBehavior": "fail"}}).encode())

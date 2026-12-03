@@ -194,6 +194,32 @@ class Dedupe(unittest.TestCase):
         self.assertEqual([o.status for o in out], ["filed", "duplicate"])
         self.assertEqual(len(list((self.tmp / "filed").rglob("*.pdf"))), 1)
 
+    def test_unreadable_format_parks_without_a_read(self):
+        (self.tmp / "inbox" / "IMG_1.HEIC").write_bytes(b"heic")
+        (self.tmp / "inbox" / "invite.ics").write_text("BEGIN:VCALENDAR")
+        p = FakeProvider({})
+        out = self.arch(p).run(LocalInbox(self.tmp / "inbox"))
+        self.assertEqual([(o.source_name, o.status) for o in out], [("IMG_1.HEIC", "parked")])
+        self.assertIn(".heic", out[0].why)
+        self.assertEqual(p.calls, [])
+
+    def test_original_format_is_kept(self):
+        (self.tmp / "inbox" / "photo.jpeg").write_bytes(b"jpeg bytes")
+        a = self.arch(FakeProvider({"a": record(party="Harbour Offices"), "b": record(party="Harbour Offices")}))
+        self.text = ""  # a photo: no text layer, so two models must agree
+        out = a.run(LocalInbox(self.tmp / "inbox"))
+        self.assertEqual(out[0].status, "filed")
+        self.assertTrue(out[0].location.endswith("INV-HO-18461.jpeg"))
+
+    def test_a_contract_carries_no_amount(self):
+        (self.tmp / "inbox" / "sow.docx").write_bytes(b"docx bytes")
+        self.text = "Statement of work. Harbour Offices. Fees total GBP 2,370.00"
+        rec = record(party="Harbour Offices", doc_type="contract", signed=False, reference=None)
+        out = self.arch(FakeProvider({"a": rec})).run(LocalInbox(self.tmp / "inbox"))
+        self.assertEqual(out[0].status, "filed")
+        self.assertIsNone(out[0].record["total_amount"])
+        self.assertIsNone(out[0].record["currency"])
+
     def test_second_run_only_reads_new_files(self):
         (self.tmp / "inbox" / "1.pdf").write_bytes(b"%PDF one")
         a = self.arch(FakeProvider({"a": record(party="Harbour Offices")}))
@@ -214,6 +240,59 @@ class Dedupe(unittest.TestCase):
         self.assertTrue(moved.location.startswith("Finance/Print/2026/"))
         self.assertTrue((self.tmp / "filed" / moved.location).exists())
         self.assertEqual(a.index.get(done[0].doc_id)["location"], moved.location)
+
+
+class Formats(unittest.TestCase):
+    """Word, Excel and PowerPoint text, from files built by the mock writers."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(HERE / "mock"))
+        from ooxml import docx, pptx, xlsx
+        cls.tmp = tempfile.TemporaryDirectory()
+        d = Path(cls.tmp.name)
+        docx(d / "a.docx", [("b", "INVOICE"), "Invoice no.: W-1", ("table", [["Item", "Amount"], ["Total", "GBP 1,234.50"]])])
+        xlsx(d / "a.xlsx", [("Claim", [["Ref", "C-9"], ["Date", ("date", 46336)], ["Total", ("sum", 19.8, "SUM(B1:B2)")],
+                                       ["Qty", 3]])])
+        pptx(d / "a.pptx", [("Board meeting", ["Cash GBP 10"]), ("Second", ["Line two"])])
+        (d / "a.heic").write_bytes(b"x")
+        (d / "broken.docx").write_bytes(b"not a zip")
+        cls.d = d
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_word_paragraphs_and_tables(self):
+        from archivist.formats import extract_text
+        text = extract_text(self.d / "a.docx")
+        self.assertIn("Invoice no.: W-1", text)
+        self.assertIn("Total | GBP 1,234.50", text)
+
+    def test_excel_dates_and_money(self):
+        from archivist.formats import extract_text
+        text = extract_text(self.d / "a.xlsx")
+        self.assertIn("2026-11-10", text)       # a date cell, shown as a date
+        self.assertIn("Total\t19.80", text)     # a formula's cached value, shown as money
+        self.assertIn("[Sheet: Claim]", text)
+
+    def test_powerpoint_slides_in_order(self):
+        from archivist.formats import extract_text
+        text = extract_text(self.d / "a.pptx")
+        self.assertLess(text.index("Board meeting"), text.index("Second"))
+
+    def test_unknown_and_broken_files(self):
+        from archivist.formats import extract_text, kind_of
+        self.assertIsNone(kind_of(self.d / "a.heic"))
+        self.assertEqual(kind_of(Path("X.JPEG")), "image")
+        self.assertEqual(extract_text(self.d / "broken.docx"), "")
+
+    def test_grounding_works_on_office_text(self):
+        from archivist.formats import extract_text
+        text = extract_text(self.d / "a.docx")
+        rec = record(party="W", reference="W-1", total_amount=1234.50, subtotal=None, tax=None)
+        self.assertEqual(check({**rec, "party": "Invoice"}, text, KNOWN, TODAY), [])
+        self.assertTrue(check({**rec, "total_amount": 1243.50}, text, KNOWN, TODAY))
 
 
 class Storage(unittest.TestCase):

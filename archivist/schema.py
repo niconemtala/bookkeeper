@@ -1,8 +1,8 @@
 """The one record the model fills in for every document. Code does everything else."""
 from __future__ import annotations
 
-DOC_TYPES = ["invoice", "receipt", "credit_note", "statement", "bank_statement",
-             "contract", "corporate", "payroll", "other"]
+DOC_TYPES = ["invoice", "receipt", "credit_note", "statement", "bank_statement", "expense_claim",
+             "contract", "corporate", "board_paper", "payroll", "other"]
 CURRENCIES = ["GBP", "USD", "EUR"]
 
 _num = {"type": ["number", "null"]}
@@ -33,16 +33,21 @@ You only read: code decides where the document is filed, so report what the docu
 
 Fields:
 - doc_type: invoice, receipt (proof of a payment already made), credit_note, statement (account, card or \
-contribution statement), bank_statement, contract, corporate (board or shareholder papers), payroll, or other \
+contribution statement), bank_statement, expense_claim (a person claiming back what they spent for the \
+company), contract, corporate (board or shareholder resolutions and minutes), board_paper (a board pack or \
+report prepared for a board meeting), payroll, or other \
 (anything nobody needs to keep for the books or the company record, such as a newsletter).
 - party: the other business or person on the document, as a short name without "Ltd", "Inc." or "LLP". If the \
 goods were sold through a reseller or merchant of record, the party is the business whose product it is, not \
-the reseller. For {org}'s own internal papers (board resolutions), the party is {org}.
+the reseller. For {org}'s own internal papers (resolutions, board packs), the party is {org}. For an \
+expense claim, the party is the person claiming, as written (e.g. "L. Varga").
 - document_date: YYYY-MM-DD. Invoices, receipts, credit notes and statements: the issue date printed on the \
-document. Contracts: the date the last party signed. Board papers: the date the resolution was passed. Bank \
+document. Contracts: the date the last party signed, or for an unsigned draft the date on the draft. Resolutions: the \
+date passed. Board packs: the meeting date. Expense claims: the date submitted. Bank \
 statements: the last day of the statement period. Read numeric dates in the issuer's convention: US \
 businesses write month/day/year, UK and European ones day/month/year.
-- reference: the invoice, receipt, order, credit note, statement or scheme number exactly as printed, or null.
+- reference: the invoice, receipt, order, credit note, statement, claim or scheme number exactly as printed, \
+or null.
 - currency: GBP, USD or EUR, or null when there is no money amount.
 - subtotal, tax, adjustments, total_amount: plain numbers. total_amount is the amount actually payable, paid or \
 credited, after any credits or discounts (put those, as a negative number, in adjustments). Use null when the \
@@ -51,6 +56,9 @@ document has no such figure (contracts, board papers, bank statements).
 something that gets signed.
 - summary: one plain sentence on what the document is.
 
+The document may be a PDF, a photo, or the text of a Word, Excel or PowerPoint file. For a spreadsheet, \
+read the figures from the cells; the total is the amount the sheet says is payable or claimed.
+
 If a value is not on the document, use null. Never guess a number."""
 
-USER_PROMPT = "Read the attached PDF and fill in the record."
+USER_PROMPT = "Read the attached document and fill in the record."

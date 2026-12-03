@@ -3,8 +3,10 @@ invoice,*,Finance/Bills/{yyyy}/{category}/,setup
 receipt,*,Finance/Bills/{yyyy}/{category}/,setup
 credit_note,*,Finance/Bills/{yyyy}/{category}/,setup
 bank_statement,*,Finance/Bank/{yyyy}/Statements/,setup
+expense_claim,*,Finance/Expense claims/{yyyy}/,setup
 contract,*,Legal/Contracts/{party}/,setup
 corporate,*,Corporate/Board resolutions/{yyyy}/,setup
+board_paper,*,Corporate/Board packs/{yyyy}/,setup
 payroll,*,Finance/Payroll/{yyyy}/Reports/,setup
 other,*,SKIP,setup
 statement,PensionTrust,Finance/Payroll/{yyyy}/Pensions/,setup

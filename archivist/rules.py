@@ -13,8 +13,8 @@ from datetime import date
 from pathlib import Path
 
 LABEL = {"invoice": "Invoice", "receipt": "Receipt", "credit_note": "Credit note", "statement": "Statement",
-         "bank_statement": "Bank statement", "contract": "Contract", "corporate": "Resolution",
-         "payroll": "Payroll report", "other": "Document"}
+         "bank_statement": "Bank statement", "expense_claim": "Expense claim", "contract": "Contract",
+         "corporate": "Resolution", "board_paper": "Board pack", "payroll": "Payroll report", "other": "Document"}
 BILLS = {"invoice", "receipt", "credit_note"}
 SIGNABLE = {"contract", "corporate"}
 
@@ -55,14 +55,15 @@ class Rules:
         return folder, why
 
     @staticmethod
-    def filename(rec: dict) -> str:
+    def filename(rec: dict, ext: str = ".pdf") -> str:
+        """Same name whatever the format; the original extension is kept."""
         parts = [LABEL[rec["doc_type"]]]
         if rec.get("reference") and rec["doc_type"] not in SIGNABLE:
             parts.append(rec["reference"])
         name = f"{rec['document_date']} {rec['party']} - {' '.join(parts)}"
         if rec["doc_type"] in SIGNABLE:
             name += " (signed)" if rec.get("signed") else " (draft)"
-        return _safe(name) + ".pdf"
+        return _safe(name) + ext.lower()
 
     # --- corrections -----------------------------------------------------------
     def add_rule(self, doc_type: str, party: str, folder: str) -> None:

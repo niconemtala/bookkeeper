@@ -4,7 +4,7 @@
     python3 eval.py --provider anthropic   read live through the API (spends tokens)
 
 For each setup (Haiku only, Sonnet only, Opus only, and the ladder Haiku -> Sonnet -> Opus)
-it files the 42 mock documents into a fresh temporary store and checks:
+it files every file in the mock inbox (PDFs, photos, Word, Excel, PowerPoint) into a fresh temporary store and checks:
 
   - every outcome: filed to the right folder under the right name, duplicate caught,
     new vendor parked, newsletter skipped
@@ -28,9 +28,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from archivist.checks import canonical  # noqa: E402
+from archivist.checks import NEEDS_REF, canonical  # noqa: E402
 from archivist.index import Index  # noqa: E402
 from archivist.pipeline import Archivist  # noqa: E402
+from archivist.formats import kind_of  # noqa: E402
 from archivist.providers import Reading, make_provider, sha256  # noqa: E402
 from archivist.rules import Rules  # noqa: E402
 from archivist.sources import LocalInbox  # noqa: E402
@@ -48,7 +49,7 @@ def load_key():
         return {r["file"]: r for r in csv.DictReader(f)}
 
 
-def same(field, got, want, known):
+def same(field, got, want, known, doc_type=""):
     if field == "total_amount":
         if want == "":
             return got is None
@@ -56,6 +57,8 @@ def same(field, got, want, known):
     if field == "party":
         return (canonical(got or "", known) or (got or "").strip()) == want
     if field == "reference":
+        if want == "" and doc_type not in NEEDS_REF:  # contracts, board papers: a reference isn't needed
+            return True
         return (got or "").replace(" ", "").lower() == want.replace(" ", "").lower()
     if field == "currency":
         return (got or "") == want
@@ -67,7 +70,7 @@ def field_accuracy(provider, model, key, known):
     right = {f: 0 for f in FIELDS}
     n, cost, secs, misses = 0, 0.0, 0.0, []
     seen = set()
-    for pdf in sorted((HERE / "mock" / "inbox").glob("*.pdf")):
+    for pdf in sorted(p for p in (HERE / "mock" / "inbox").iterdir() if kind_of(p)):
         h = sha256(pdf.read_bytes())
         if h in seen:
             continue
@@ -78,7 +81,7 @@ def field_accuracy(provider, model, key, known):
         secs += r.seconds
         want = key[pdf.name]
         for f in FIELDS:
-            ok = r.record is not None and same(f, r.record.get(f), want[f], known)
+            ok = r.record is not None and same(f, r.record.get(f), want[f], known, want["doc_type"])
             right[f] += ok
             if not ok:
                 misses.append((pdf.name, f, None if r.record is None else r.record.get(f), want[f]))
@@ -87,7 +90,7 @@ def field_accuracy(provider, model, key, known):
 
 # Planted mistakes: what a cheap model might get wrong. Each one replaces Haiku's reading of
 # one document; the ladder runs as normal. "caught" means the checks sent it up the ladder and
-# the document still ended up filed correctly. The last three are known gaps (see README).
+# the document still ended up filed correctly. False marks a known gap (see README).
 FAULTS = [
     ("total that is not on the document", "NF-0412.pdf", {"total_amount": 162.00, "subtotal": 135.00, "tax": 27.00}, True),
     ("total before the credit was applied", "modelforge-api-invoice-INV-77031.pdf", {"total_amount": 71.37}, True),
@@ -95,9 +98,12 @@ FAULTS = [
     ("the reseller taken for the vendor", "Tollgate invoice 1188-2093.pdf", {"party": "Tollgate Commerce"}, True),
     ("no total at all", "Telcoline bill October 2026.pdf", {"total_amount": None}, True),
     ("wrong amount read off a photo", "IMG_4471.pdf", {"total_amount": 9.57}, True),
+    ("Excel: digits swapped in the claim total", "Expense claim - L Varga - Nov 2026.xlsx", {"total_amount": 19.08}, True),
+    ("Word: VAT read as the total", "Harbour Offices invoice INV-HO-19004.docx",
+     {"total_amount": 30.00, "subtotal": None, "tax": None}, True),
     ("day and month swapped", "receipt_pixelboard_oct.pdf", {"document_date": "2026-02-10"}, False),
     ("currency taken from the guide price", "Cloudnote invoice CN-INV-2026-0931.pdf",
-     {"currency": "GBP", "total_amount": 186.12, "subtotal": None}, False),
+     {"currency": "GBP", "total_amount": 186.12, "subtotal": None}, True),
     ("receipt called an invoice", "Cloudnote-receipt-2026-10-01.pdf", {"doc_type": "invoice"}, False),
 ]
 
@@ -147,7 +153,7 @@ def run_setup(provider, ladder, key, only=None):
         if exp == "file":
             ok = o.status == "filed" and o.location == want["folder"] + want["filename"]
             if ok and o.record:
-                bad = [f for f in FIELDS if not same(f, o.record.get(f), want[f], KNOWN)]
+                bad = [f for f in FIELDS if not same(f, o.record.get(f), want[f], KNOWN, want["doc_type"])]
                 if bad:  # right place, but the index would hold a wrong figure
                     ok = False
                     res["wrong_records"] += 1

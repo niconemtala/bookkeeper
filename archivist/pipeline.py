@@ -8,9 +8,9 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
-from .checks import canonical, check
+from .checks import canonical, check, tidy
 from .index import Index
-from .pdftext import extract_text
+from .formats import extract_text, kind_of
 from .providers import Provider, Reading, sha256
 from .rules import Rules
 from .storage import StorageError
@@ -66,6 +66,7 @@ def read_document(pdf: Path, provider: Provider, ladder: list[str], known: list[
     passed: list[dict] = []
     for tier, model in enumerate(ladder, 1):
         r: Reading = provider.read(pdf, model)
+        r.record = tidy(r.record)
         fails = [r.error] if r.error else check(r.record, text, known, today, org)
         a = Attempt(model, fails, r.cost_usd, r.input_tokens, r.output_tokens)
         attempts.append(a)
@@ -108,6 +109,12 @@ class Archivist:
                             "location": same.get("location"), "reasons": why})
             return Outcome(doc_id, name, "duplicate", same.get("location") or "", why)
 
+        if kind_of(pdf) is None:  # never dropped: a person sees it
+            why = (f"can't read {pdf.suffix.lower() or 'files without an extension'} yet; "
+                   "open it, save it as PDF into the inbox, and it will be filed")
+            self.index.add({**base, "status": "parked", "reasons": why})
+            return Outcome(doc_id, name, "parked", why=why)
+
         text = extract_text(pdf)
         rr = read_document(pdf, self.provider, self.ladder, self.rules.known_parties, text, self.today, self.org)
         cost = round(rr.cost, 6)
@@ -138,7 +145,7 @@ class Archivist:
             self.index.add({**row, "status": "parked", "reasons": why})
             return Outcome(doc_id, name, "parked", why=why, record=rec, read=rr)
 
-        fname = self.rules.filename(rec)
+        fname = self.rules.filename(rec, pdf.suffix)
         try:
             location = self.storage.put(folder, fname, data)
         except StorageError as e:
@@ -173,7 +180,7 @@ class Archivist:
         new_folder, why = self.rules.folder_for(rec)
         if new_folder in (None, "SKIP"):
             raise ValueError(f"still no rule for {doc_id}: {why}")
-        fname = self.rules.filename(rec)
+        fname = self.rules.filename(rec, Path(row["location"] or row["source_name"]).suffix)
         if row["status"] == "filed":
             location = self.storage.move(row["location"], new_folder, fname)
         else:
@@ -193,7 +200,8 @@ class Archivist:
             folder, why = self.rules.folder_for(rec)
             if folder in (None, "SKIP"):
                 continue
-            location = self.storage.put(folder, self.rules.filename(rec), files[row["source_name"]].read_bytes())
+            src = files[row["source_name"]]
+            location = self.storage.put(folder, self.rules.filename(rec, src.suffix), src.read_bytes())
             self.index.update(row["doc_id"], status="filed", location=location, reasons=why)
             out.append(Outcome(row["doc_id"], row["source_name"], "filed", location, why))
         return out

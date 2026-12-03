@@ -15,6 +15,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+from archivist.formats import kind_of  # noqa: E402
 from archivist.providers import append_recording, make_provider, sha256  # noqa: E402
 
 CONFIG = json.loads((HERE / "archivist.json").read_text())
@@ -30,7 +31,7 @@ def main():
     provider = make_provider(a.provider, CONFIG["org_name"])
     models = a.models or CONFIG["ladder"][a.provider]
     seen, docs = set(), []
-    for pdf in sorted((HERE / "mock" / "inbox").glob("*.pdf")):
+    for pdf in sorted(p for p in (HERE / "mock" / "inbox").iterdir() if kind_of(p)):
         h = sha256(pdf.read_bytes())
         if h not in seen:
             seen.add(h)

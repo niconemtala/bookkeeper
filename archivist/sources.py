@@ -1,4 +1,5 @@
-"""Where new PDFs come from.
+"""Where new documents come from. Every file is passed on, readable or not: the pipeline
+parks what it can't read, so nothing disappears without a person seeing it.
 
     LocalInbox    a folder of PDFs (the demo, the eval, or a synced folder).
     DriveInbox    the Google Drive folder the Apps Script saves email PDFs into.
@@ -12,6 +13,12 @@ import os
 import tempfile
 from pathlib import Path
 
+from .formats import IGNORE
+
+
+def _wanted(name: str) -> bool:
+    n = Path(name.split("#")[0])
+    return not n.name.startswith(".") and n.suffix.lower() not in IGNORE
 
 
 class LocalInbox:
@@ -19,8 +26,9 @@ class LocalInbox:
         self.folder = Path(folder)
 
     def all_documents(self):
-        for p in sorted(self.folder.rglob("*.pdf")):
-            yield str(p.relative_to(self.folder)), p
+        for p in sorted(self.folder.rglob("*")):
+            if p.is_file() and _wanted(p.name):
+                yield str(p.relative_to(self.folder)), p
 
     def new_documents(self, index):
         seen = {r["source_name"] for r in index.all()}
@@ -30,7 +38,7 @@ class LocalInbox:
 
 
 class DriveInbox:
-    """PDFs under a Drive folder (the Apps Script writes Email PDFs/<YYYY-MM>/)."""
+    """Files under a Drive folder (the Apps Script writes Email PDFs/<YYYY-MM>/)."""
 
     def __init__(self, folder_id: str | None = None):
         from google.oauth2 import service_account  # optional dependency
@@ -52,27 +60,28 @@ class DriveInbox:
             for f in resp.get("files", []):
                 if f["mimeType"] == "application/vnd.google-apps.folder":
                     yield from self._walk(f["id"], f"{prefix}{f['name']}/")
-                elif f["mimeType"] == "application/pdf":
+                elif not f["mimeType"].startswith("application/vnd.google-apps.") and _wanted(f["name"]):
                     yield f"{prefix}{f['name']}#{f['id']}", f["id"]
             token = resp.get("nextPageToken")
             if not token:
                 return
 
-    def _download(self, file_id: str) -> Path:
+    def _download(self, file_id: str, name: str) -> Path:
         data = self.drive.files().get_media(fileId=file_id).execute()
-        path = self.tmp / f"{file_id}.pdf"
+        path = self.tmp / file_id / name
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
         return path
 
     def all_documents(self):
         for name, fid in self._walk(self.root):
-            yield name, self._download(fid)
+            yield name, self._download(fid, Path(name.split("#")[0]).name)
 
     def new_documents(self, index):
         seen = {r["source_name"] for r in index.all()}
         for name, fid in self._walk(self.root):
             if name not in seen:
-                yield name, self._download(fid)
+                yield name, self._download(fid, Path(name.split("#")[0]).name)
 
 
 def make_source(cfg: dict):

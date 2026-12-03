@@ -41,3 +41,10 @@ IMG_4630.pdf,receipt,Lunchbox,2026-10-27,11.20,GBP,0412-397,file,Finance/Bills/2
 scan0007.pdf,invoice,Fairway Accountants,2026-09-30,800.00,GBP,FW-2026-097,file,Finance/Bills/2026/Legal & professional/,2026-09-30 Fairway Accountants - Invoice FW-2026-097.pdf,,"scanned; total 2,400.00 but only 800.00 is payable after the retainer"
 Invoice CH-55190.pdf,invoice,Codeharbor,2026-11-05,19.00,USD,CH-55190,file,Finance/Bills/2026/Software & apps/,2026-11-05 Codeharbor - Invoice CH-55190.pdf,,"US vendor, numeric date 11/05/2026 with nothing else to go on: 5 November"
 Cloudnote invoice CN-INV-2026-0931.pdf,invoice,Cloudnote,2026-11-18,214.00,EUR,CN-INV-2026-0931,file,Finance/Bills/2026/Software & apps/,2026-11-18 Cloudnote - Invoice CN-INV-2026-0931.pdf,,billed in EUR; the GBP figure is a guide only
+Expense claim - L Varga - Nov 2026.xlsx,expense_claim,L. Varga,2026-11-11,19.80,GBP,REIMB-5,file,Finance/Expense claims/2026/,2026-11-11 L. Varga - Expense claim REIMB-5.xlsx,,Excel; dates are real date cells; answers recon C014 (19.80 to L. Varga)
+Lumen Bio - pilot SOW v3.docx,contract,Lumen Bio,2026-11-24,,,,file,Legal/Contracts/Lumen Bio/,2026-11-24 Lumen Bio - Contract (draft).docx,,Word; an unsigned draft with fee figures that are not a bill
+Board pack - Q3 2026.pptx,board_paper,Fernhill Analytics,2026-10-22,,,,file,Corporate/Board packs/2026/,2026-10-22 Fernhill Analytics - Board pack.pptx,,"PowerPoint; full of money figures, none of them a total to book"
+Harbour Offices invoice INV-HO-19004.docx,invoice,Harbour Offices,2026-11-20,180.00,GBP,INV-HO-19004,file,Finance/Bills/2026/Rent/,2026-11-20 Harbour Offices - Invoice INV-HO-19004.docx,,Word invoice from a known vendor
+WhatsApp Image 2026-11-12 at 13.02.41.jpeg,receipt,Lunchbox,2026-11-12,8.60,GBP,0412-512,file,Finance/Bills/2026/Meals/,2026-11-12 Lunchbox - Receipt 0412-512.jpeg,,"a JPEG photo forwarded from a phone, no text layer"
+image001.png,other,Harbour Offices,,,,,skip,,,,an email signature logo that came along as an attachment
+IMG_4718.HEIC,,,,,,,park,,,,"iPhone photo format the models can't take: parked, not dropped"

@@ -111,8 +111,9 @@ def main():
         bank = f"{line['bank_date']} {line['description']} {line['memo']} {line['currency']} {line['amount']}"
         out.append(f"| {line['line']} | {' '.join(bank.split())} | {line['recon_question']} | {answer(matches)} |")
     found = sum(bool(m) for _, _, m in rows)
-    out += ["", f"{found} of {len(rows)} lines have paperwork behind them. The other {len(rows) - found} are "
-            "payroll and an expense refund, which have no bill: the archivist says so rather than guessing."]
+    missing = [line["line"] for line, _, m in rows if not m]
+    out += ["", f"{found} of {len(rows)} lines have paperwork behind them. "
+            f"No paperwork for {', '.join(missing)}: the archivist says so rather than guessing."]
     text = "\n".join(out) + "\n"
     print(text)
     if a.write:
