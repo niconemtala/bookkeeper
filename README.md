@@ -87,6 +87,19 @@ Most documents read cleanly, which means the eval alone doesn't show the checks 
 
 The last two are known gaps. A swapped date is still a real date, so it would need a check against the email's date. A receipt called an invoice files to the same folder under a different label, so it would need a stricter type check. CI fails if any of the first nine stops being caught.
 
+### Other models: GPT and Gemini
+
+The reader isn't tied to Claude. `record.py --provider openrouter` reads the same inbox with any model on OpenRouter, and `python3 compare.py` replays them alone and in ladders. [Full comparison](eval/model-comparison.md). The Claude rows here are direct API calls through the same route, so the costs compare like for like.
+
+| Setup | Right outcome | Wrong filings | Cost per document |
+|---|---|---|---|
+| Claude: Haiku → Sonnet → Opus | 52/52 | 0 | $0.0013 |
+| GPT: Luna → Sol → Astra | 52/52 | 0 | $0.0007 |
+| Gemini: Flash-Lite → Hydrogen → Neon | 50/52 | **1** | $0.0023 |
+| GPT Luna → Claude Haiku → Claude Sonnet | 52/52 | 0 | $0.0002 |
+
+On their own, every model lands between 44 and 46 out of 52, the same as Claude, because no single model can file a scan. In a ladder, GPT does as well as Claude for about half the cost. Gemini's cheapest model read a US-style date on one invoice the wrong way round (5 November as 11 May), and because a swapped date is still a real date, the checks let it through and it filed under the wrong month. That is the known gap above, met for real. The cheapest setup that filed everything right was a mixed one: GPT's smallest model first, then Claude Haiku, then Claude Sonnet.
+
 ## Answering the reconciliation agent
 
 `examples/recon_questions.py` starts the MCP server as a separate process and asks it about the ten bank lines recon-agent parked. It finds paperwork for nine of them ([answers](examples/recon_answers.md)). For example:

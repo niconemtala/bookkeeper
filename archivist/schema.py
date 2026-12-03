@@ -15,7 +15,7 @@ RECORD_SCHEMA = {
         "party": {"type": "string"},
         "document_date": {"type": "string", "description": "YYYY-MM-DD"},
         "reference": _str,
-        "currency": {"type": ["string", "null"], "enum": CURRENCIES + [None]},
+        "currency": {"anyOf": [{"type": "string", "enum": CURRENCIES}, {"type": "null"}]},  # anyOf: Claude rejects null in an enum
         "subtotal": _num,
         "tax": _num,
         "adjustments": _num,

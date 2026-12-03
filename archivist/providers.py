@@ -155,6 +155,7 @@ class OpenRouterProvider(Provider):
             part = {"type": "text", "text": as_text(pdf)}
         body = {
             "model": model,
+            "max_tokens": 4000,  # same cap as the API provider; also keeps OpenRouter's up-front credit hold small
             "messages": [
                 {"role": "system", "content": self.system},
                 {"role": "user", "content": [
@@ -176,7 +177,8 @@ class OpenRouterProvider(Provider):
             usage = out.get("usage", {})
             record = json.loads(text)
         except Exception as e:
-            return Reading(None, model, error=f"{type(e).__name__}: {e}", seconds=time.time() - t0)
+            detail = e.read().decode(errors="replace")[:300] if hasattr(e, "read") else ""
+            return Reading(None, model, error=f"{type(e).__name__}: {e} {detail}".strip(), seconds=time.time() - t0)
         it, ot = usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0)
         cost = usage.get("cost") or api_cost(model, it, ot)
         return Reading(record, model, it, ot, float(cost), seconds=time.time() - t0)

@@ -18,5 +18,7 @@ jobs:
         run: python eval.py
       - name: Eval again with pdftotext, as the real run uses
         run: sudo apt-get install -y poppler-utils && python eval.py
+      - name: Compare Claude, GPT and Gemini (replay)
+        run: python compare.py > /dev/null
       - name: Recon questions over MCP
         run: python examples/recon_questions.py
