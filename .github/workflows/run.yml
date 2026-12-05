@@ -1,12 +1,9 @@
 name: file new PDFs
 
-# Started by the Apps Script when new PDFs land in Drive, once a day as a backstop,
-# or by hand from the Actions tab.
+# Started by the Apps Script when new PDFs land in Drive, or by hand from the Actions tab.
 on:
   repository_dispatch:
     types: [new-pdfs]
-  schedule:
-    - cron: "15 7 * * *"
   workflow_dispatch:
     inputs:
       provider:
